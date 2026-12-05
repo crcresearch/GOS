@@ -10,13 +10,16 @@ from types import ModuleType, SimpleNamespace
 
 import numpy as np
 import pandas as pd
+import pytest
 
 
 EXAMPLE = Path(__file__).resolve().parents[1]
 NOTEBOOK = EXAMPLE / "GOS+Multiscale+Migration+Model.ipynb"
+SPANISH_NOTEBOOK = EXAMPLE / "Spanish+GOS+Multiscale+Migration+Model.ipynb"
+NOTEBOOKS = [NOTEBOOK, SPANISH_NOTEBOOK]
 
 
-def run_student_notebook(tmp_path, monkeypatch, *, edit=False):
+def run_student_notebook(tmp_path, monkeypatch, *, edit=False, notebook_path=NOTEBOOK):
     project = tmp_path / "multiscale-migration"
     project.mkdir(parents=True)
     shutil.copytree(EXAMPLE / "data", project / "data")
@@ -36,7 +39,7 @@ def run_student_notebook(tmp_path, monkeypatch, *, edit=False):
     monkeypatch.setitem(sys.modules, "gos", fake_gos)
     monkeypatch.setitem(sys.modules, "gos.visualization", fake_vis)
 
-    notebook = json.loads(NOTEBOOK.read_text(encoding="utf-8"))
+    notebook = json.loads(notebook_path.read_text(encoding="utf-8"))
     namespace = {"__name__": "__main__"}
     with redirect_stdout(io.StringIO()):
         for position, cell in enumerate(notebook["cells"]):
@@ -60,8 +63,9 @@ def run_student_notebook(tmp_path, monkeypatch, *, edit=False):
     return project, namespace, maps
 
 
-def test_original_notebook_runs_all_and_preserves_student_outputs(tmp_path, monkeypatch):
-    project, ns, maps = run_student_notebook(tmp_path, monkeypatch)
+@pytest.mark.parametrize("notebook_path", NOTEBOOKS, ids=["English", "Spanish"])
+def test_original_notebook_runs_all_and_preserves_student_outputs(tmp_path, monkeypatch, notebook_path):
+    project, ns, maps = run_student_notebook(tmp_path, monkeypatch, notebook_path=notebook_path)
     demand = ns["climate_result"]
     assert len(demand.countries) == 137
     assert list(demand.cost.index) == list(demand.migration.index)
@@ -81,9 +85,11 @@ def test_original_notebook_runs_all_and_preserves_student_outputs(tmp_path, monk
     assert "Climate Change" in ns["world"].matrices
 
 
-def test_student_edit_changes_results_and_export_name(tmp_path, monkeypatch):
-    _, original, _ = run_student_notebook(tmp_path / "before", monkeypatch)
-    _, edited, _ = run_student_notebook(tmp_path / "after", monkeypatch, edit=True)
+@pytest.mark.parametrize("notebook_path", NOTEBOOKS, ids=["English", "Spanish"])
+def test_student_edit_changes_results_and_export_name(tmp_path, monkeypatch, notebook_path):
+    _, original, _ = run_student_notebook(tmp_path / "before", monkeypatch, notebook_path=notebook_path)
+    _, edited, _ = run_student_notebook(tmp_path / "after", monkeypatch,
+                                       edit=True, notebook_path=notebook_path)
     assert edited["world"].data.loc["AUS", "Unemployment"] == .2
     assert not original["climate_result"].migration.equals(
         edited["climate_result"].migration
@@ -91,10 +97,11 @@ def test_student_edit_changes_results_and_export_name(tmp_path, monkeypatch):
     assert (tmp_path / "after/multiscale-migration/data/edited_case_immigration.xlsx").is_file()
 
 
-def test_skill_choice_survives_run_all_in_same_runtime():
+@pytest.mark.parametrize("notebook_path", NOTEBOOKS, ids=["English", "Spanish"])
+def test_skill_choice_survives_run_all_in_same_runtime(notebook_path):
     from ipywidgets import IntSlider
 
-    cells = json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"]
+    cells = json.loads(notebook_path.read_text(encoding="utf-8"))["cells"]
     source = next(
         "".join(cell["source"])
         for cell in cells
@@ -106,3 +113,31 @@ def test_skill_choice_survives_run_all_in_same_runtime():
     namespace["skill"].value = 75
     exec(source, namespace)
     assert namespace["skill"].value == 75
+
+
+def assert_matching_code_cells(english, spanish):
+    english_code = [cell["source"] for cell in english["cells"] if cell["cell_type"] == "code"]
+    spanish_code = [cell["source"] for cell in spanish["cells"] if cell["cell_type"] == "code"]
+    assert spanish_code == english_code, "The language versions must use identical computation cells"
+
+
+def test_language_versions_share_code_cells():
+    assert_matching_code_cells(json.loads(NOTEBOOK.read_text(encoding="utf-8")),
+                               json.loads(SPANISH_NOTEBOOK.read_text(encoding="utf-8")))
+
+
+@pytest.mark.parametrize("edit", [False, True], ids=["default", "edited"])
+def test_language_versions_produce_identical_results(tmp_path, monkeypatch, edit):
+    _, english, _ = run_student_notebook(tmp_path / "english", monkeypatch,
+                                         edit=edit, notebook_path=NOTEBOOK)
+    _, spanish, _ = run_student_notebook(tmp_path / "spanish", monkeypatch,
+                                         edit=edit, notebook_path=SPANISH_NOTEBOOK)
+    for result_name in ("climate_result", "historical_result"):
+        for name in ("migration", "cost"):
+            pd.testing.assert_frame_equal(getattr(english[result_name], name),
+                                           getattr(spanish[result_name], name), check_exact=True)
+        for name in ("immigration", "emigration", "net_migration"):
+            pd.testing.assert_series_equal(getattr(english[result_name], name),
+                                            getattr(spanish[result_name], name), check_exact=True)
+    pd.testing.assert_frame_equal(english["sampled_demand"], spanish["sampled_demand"],
+                                   check_exact=True)

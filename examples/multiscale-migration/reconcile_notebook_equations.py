@@ -42,7 +42,7 @@ NOTEBOOKS = {
         REFERENCE / "GOS+Multiscale+Migration+Model_original_EN.ipynb"
     ),
     "spanish": (
-        HERE / "Spanish+GOS+Multiscale+Migration+Model.ipynb"
+        REFERENCE / "GOS+Multiscale+Migration+Model_original_ES.ipynb"
     ),
     "climate": (
         REFERENCE / "GOS+MMM_climate_August2024 (1).ipynb"
@@ -453,7 +453,8 @@ def main() -> None:
     codes = {}
     fingerprints = {}
 
-    # Inspect frozen historical English and the unchanged Spanish notebook.
+    # Inspect frozen historical English and Spanish notebooks, not the live
+    # classroom versions that now share the climate model.
     for label, path in NOTEBOOKS.items():
         codes[label], fingerprints[label] = notebook_code(path)
 

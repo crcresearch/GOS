@@ -1,10 +1,12 @@
-# Running the English migration model in Google Colab
+# Running the migration model in Google Colab
 
-The English notebook is GOS+Multiscale+Migration+Model.ipynb in
-examples/multiscale-migration. This version includes climate data by default.
-The Spanish notebook remains the historical version.
+The English notebook is GOS+Multiscale+Migration+Model.ipynb and the Spanish
+notebook is Spanish+GOS+Multiscale+Migration+Model.ipynb, both in
+examples/multiscale-migration. Both use the same climate model, parameter
+defaults, and four export formats. Spanish explanatory text is included in
+the Spanish notebook; variable names and code-generated labels remain in English.
 
-1. Open the English notebook using the link supplied by your instructor.
+1. Open the notebook in your preferred language using the link supplied by your instructor.
    In Colab, select File > Save a copy in Drive. Work in your copy.
 2. Select Runtime > Run all. Allow access to your Google Drive when Colab
    requests it. On the first run, the notebook copies the GOS repository to
@@ -19,12 +21,17 @@ The Spanish notebook remains the historical version.
    The first three are expected migration estimates. The last one is one
    random allocation of demand across destinations, not actual migration.
 5. To try a new scenario, change the skill slider or an example line in
-   "Editing Variable Values". Remove its leading #, change the country
+   "Editing Variable Values" ("Edición de los valores de las variables" in Spanish).
+   Remove its leading #, change the country
    code/value, and choose a new run_name (letters, numbers, hyphens, or
    underscores). Then select Runtime > Run all again. You can also edit
    delta, gamma, rho, or alpha weights in their labeled sections; each group
    must be nonnegative and sum to 1. Use "Comparing 2 countries" to change
    which migration pair appears in the diagram.
+
+Enter unemployment as a fraction: 0.09 means 9%. When comparing language
+versions, use distinct run_name values if you want to preserve both sets of
+files, since both versions use the same Drive checkout and export naming scheme.
 
 The notebook writes results to your Google Drive. Rerunning with the same
 run_name replaces those four result files; change the name to keep prior runs.
