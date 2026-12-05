@@ -8,3 +8,4 @@ ipywidgets>=7.6.5
 pre-commit
 matplotlib>=3.5,<4
 networkx>=2.8,<4
+scipy
