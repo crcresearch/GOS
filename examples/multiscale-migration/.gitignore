@@ -1,0 +1,6 @@
+outputs/
+.pytest_cache/
+data/*_immigration.xlsx
+data/*_emigration.xlsx
+data/*_net_migration.xlsx
+data/*_sampled_demand.xlsx
