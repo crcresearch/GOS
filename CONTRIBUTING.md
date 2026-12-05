@@ -21,8 +21,10 @@ python -m sphinx -W --keep-going -b html docs docs/_build/html
 The constraints file records exact package versions for this test environment.
 It does not claim that the current notebook's Colab installer uses those versions.
 Do not apply it to an arbitrary preinstalled Colab runtime without testing that
-runtime. The notebook currently also installs Shapely 1.8.0 separately; reconciling
-that setup requires a coordinated notebook change and a real Colab test.
+runtime. Both classroom notebooks install the checkout's `requirements.txt`
+in Colab; they no longer apply a separate Shapely 1.8.0 downgrade. The review
+used a pinned PR checkout in temporary Colab storage. A fresh, unmodified
+Drive setup remains a release check after the PR is integrated.
 
 Run tests from the repository root. No editable package installation is needed.
 Keep runtime dependencies in `requirements.txt`; put test/documentation tools in
