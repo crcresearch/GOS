@@ -4,10 +4,24 @@ The Global Open Simulator
 
 A system for global social modelling written in Python for Jupyter.
 
+Classroom use and research contributions
+----------------------------------------
+
+Economics-of-migration classroom students use personal copies of the notebook in
+Google Colab. They run a baseline, change selected parameters, and compare maps
+and exported results. Use your instructor's notebook and classroom guide.
+
+Research interns develop the shared model and submit pull requests. See
+`CONTRIBUTING.md <https://github.com/crcresearch/GOS/blob/master/CONTRIBUTING.md>`_
+for the Python 3.12 developer environment,
+automated checks, and review process. Classroom students do not need this setup.
+
 Installation
 ------------
 
-GOS is designed to run on Python 3.
+GOS is designed to run on Python 3. The reproducible maintenance checks use
+Python 3.12 and ``constraints-py312.txt``. The commands in this section install
+the general dependencies; see the contributor guide for the constrained setup.
 
 The following are the main dependencies:
 

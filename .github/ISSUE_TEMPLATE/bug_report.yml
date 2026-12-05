@@ -1,0 +1,28 @@
+name: Report a problem
+description: Report a classroom notebook or developer problem.
+labels: [bug]
+body:
+  - type: dropdown
+    id: workflow
+    attributes:
+      label: Where did the problem occur?
+      options:
+        - Classroom Google Colab notebook
+        - Research-intern development environment
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps and observed behavior
+      description: Include the notebook cell, error text, and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: version
+    attributes:
+      label: Version and scenario
+      description: Include the repository commit or classroom version, parameter changes, and Python version if known. Do not attach private Drive contents or credentials.
+    validations:
+      required: true
