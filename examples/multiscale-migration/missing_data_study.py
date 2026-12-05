@@ -227,7 +227,7 @@ def make_report(data, coverage, validation, uncertainty, experiments, target: Pa
         "3. Do NOT treat zero/one/minimum/maximum as accurate; they are deliberately conservative/extreme sensitivity bounds.",
         "4. Treat complete-case as a sample-selection scenario, not a predictor of missing scores.",
         "5. Obtain faculty agreement before setting a permanent default or altering the original workbook.",
-        "6. Reconcile the 134-country loader sample against the previously reported 140-country universe.",
+        "6. Compare the current loader sample against the canonical notebook's country coverage, documenting every addition and exclusion.",
         "7. Independently validate the reconstructed GOS output against canonical notebook results.",
         "",
         "Official ND-GAIN data: https://gain.nd.edu/our-work/country-index/download-data/",
