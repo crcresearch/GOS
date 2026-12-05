@@ -9,8 +9,7 @@ from .midpointnorm import MidPointNorm
 
 def matrix_plot(frame):
     print("Warning: This function is going to (probably) take a long time.")
-    fig, _ = plt.subplots(figsize=(20, 10))
-    ax = plt.axes(projection=ccrs.Robinson())
+    fig, ax = plt.subplots(figsize=(20, 10), subplot_kw={'projection': ccrs.Robinson()})
     ax.set_global()
     ax.add_feature(OCEAN)
     d = latlon
@@ -34,8 +33,7 @@ def map_plot(frame, title=None, normc=Normalize):
     The basic idea here is that the function returns a plot object,
     so any customization can be done after the fact on the object.
     """
-    fig, _ = plt.subplots(figsize=(20, 10))
-    ax = plt.axes(projection=ccrs.Robinson())
+    fig, ax = plt.subplots(figsize=(20, 10), subplot_kw={'projection': ccrs.Robinson()})
     ax.add_feature(OCEAN)
     # Display hatch for N/A countries.
     ax.add_feature(LAND, facecolor='#AAAAAA', hatch='////', edgecolor='#CCCCCC',linewidth=0.0)
