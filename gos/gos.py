@@ -69,11 +69,9 @@ class World:
             self.pool = Pool(self.processes)
 
     def __getstate__(self):
-        # TODO: Document why this function is needed.
-        # I honestly forgot. Probably something to do
-        # with multiprocessing.
+        # Multiprocessing pools cannot be pickled. Single-process worlds have no pool.
         self_dict = self.__dict__.copy()
-        del self_dict['pool']
+        self_dict.pop('pool', None)
         return self_dict
 
     def update_neighborhoods(self, df, name=None):
@@ -100,10 +98,8 @@ class World:
 
     def _drop_missing(self):
         intersection = self._index & set(self.data.index)
-        for s in [set(x.index) for _, x in self.matrices.items()]:
-            intersection &= s
-        # TODO: Collect a set of the intersection between the main dataset
-        # and the matrix. Then drop anything which isn't in that intersection.
+        for matrix in self.matrices.values():
+            intersection &= set(matrix.index) & set(matrix.columns)
         for key, value in self.matrices.items():
             drop = [x for x in value.index if x not in intersection]
             v = value.drop(drop)

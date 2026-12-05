@@ -1,0 +1,25 @@
+name: Propose a model or teaching improvement
+description: Describe a new factor, model correction, or classroom improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Purpose and economic rationale
+      description: Explain what students should learn or what modeling behavior should change.
+    validations:
+      required: true
+  - type: textarea
+    id: specification
+    attributes:
+      label: Proposed behavior and evidence
+      description: For model changes, include equations, units, data sources and years, country coverage, and proposed defaults.
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: How will we check it?
+      description: Describe a baseline comparison, neutral-factor behavior, and contrasting scenarios where applicable.
+    validations:
+      required: true
