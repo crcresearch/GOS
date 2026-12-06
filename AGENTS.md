@@ -18,11 +18,12 @@ attribution when reusing their work.
 
 ## Current coordination boundary
 
-Research interns are preparing changes under `examples/multiscale-migration/`.
-Keep maintenance work outside that directory until their incoming changes have
-been reviewed and overlap coordinated. Preserve the imports, signatures, input
-formats, and dependencies used by those notebooks. Read current remote state
-before starting and before publishing work; do not overwrite concurrent edits.
+The interns' climate contribution has been merged. They now focus on testing
+and discussions with the economics professor; no further intern code changes
+are expected. Maintenance may include `examples/multiscale-migration/` while
+preserving supported imports, input formats, and dependencies. Read current
+remote state before starting and before publishing work; do not overwrite
+concurrent edits. Economic-model changes still require Paul's authorization.
 
 ## Verification
 

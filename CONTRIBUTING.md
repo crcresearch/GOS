@@ -71,10 +71,10 @@ New factors should document units, source years, country coverage, normalization
 and the neutral-factor case, then compare baseline and contrasting scenarios.
 Keep the English and Spanish computation consistent.
 
-Maintenance work currently stays outside `examples/multiscale-migration/` while
-the research interns' factor contribution is prepared. Changes elsewhere must
-still preserve notebook imports, signatures, data formats, and dependencies.
-Coordinate overlapping work before changing this boundary.
+The interns' factor contribution has been merged; they now focus on testing
+and economic review. Maintenance may include the classroom notebooks, while
+preserving supported imports, data formats, and dependencies. Coordinate any
+new overlapping contributions and keep both notebook languages synchronized.
 
 Agents may commit and push branches and open pull requests. Maintenance auto-merge
 is permitted only after human approval and passing required checks. Repository

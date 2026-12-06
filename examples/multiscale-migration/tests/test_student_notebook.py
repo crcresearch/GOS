@@ -71,7 +71,14 @@ def test_original_notebook_runs_all_and_preserves_student_outputs(tmp_path, monk
     assert list(demand.cost.index) == list(demand.migration.index)
     assert np.isfinite(demand.cost.to_numpy()).all()
     assert np.isfinite(demand.migration.to_numpy()).all()
-    assert ns["historical_result"].migration.to_numpy().sum() != demand.migration.to_numpy().sum()
+    assert ns["previous_result"].migration.to_numpy().sum() != demand.migration.to_numpy().sum()
+    assert ns["climate_parameters"].beta_skill == 50
+    assert ns["climate_parameters"].flow_formula == "paper"
+    assert (demand.emigration / ns["model_inputs"].economy["Population"] <= .15 + 1e-12).all()
+    # No weights or factor functions change in the previous/revised comparison.
+    for name in ("alpha_distance", "alpha_history", "alpha_language", "alpha_political",
+                 "alpha_climate", "delta1", "delta2", "gamma1", "gamma2", "rho1", "rho2"):
+        assert getattr(ns["climate_parameters"], name) == getattr(ns["previous_parameters"], name)
     assert ns["climate_imputation"]["country"].tolist() == ["KIR"]
     assert len(maps) == 6
     np.testing.assert_array_equal(
@@ -132,7 +139,7 @@ def test_language_versions_produce_identical_results(tmp_path, monkeypatch, edit
                                          edit=edit, notebook_path=NOTEBOOK)
     _, spanish, _ = run_student_notebook(tmp_path / "spanish", monkeypatch,
                                          edit=edit, notebook_path=SPANISH_NOTEBOOK)
-    for result_name in ("climate_result", "historical_result"):
+    for result_name in ("climate_result", "previous_result"):
         for name in ("migration", "cost"):
             pd.testing.assert_frame_equal(getattr(english[result_name], name),
                                            getattr(spanish[result_name], name), check_exact=True)

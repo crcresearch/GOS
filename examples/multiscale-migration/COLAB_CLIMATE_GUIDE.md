@@ -14,7 +14,8 @@ the Spanish notebook; variable names and code-generated labels remain in English
    or command-line testing is required.
 3. Wait for the maps and the message "Saved expected immigration, emigration,
    and net migration, plus sampled demand." The notebook will show the
-   historical baseline and the climate calculation on the same 137 countries.
+   previous and revised classroom calculations on the same 137 countries,
+   with identical factor weights and scenario edits.
 4. Open My Drive/GOS_Climate/examples/multiscale-migration/data to find
    climate_default_immigration.xlsx, climate_default_emigration.xlsx,
    climate_default_net_migration.xlsx, and climate_default_sampled_demand.xlsx.
@@ -35,12 +36,22 @@ files, since both versions use the same Drive checkout and export naming scheme.
 
 The notebook writes results to your Google Drive. Rerunning with the same
 run_name replaces those four result files; change the name to keep prior runs.
-The historical model predicts economic demand, so it can show emigration
-above a country's population. The sampled output uses those demand totals
-and does not represent real admissions or individual decisions.
+The revised model uses the published origin-based flow equations and median
+RTS cost multiplier. Expected emigration cannot exceed 15% of origin population.
+There is no destination admissions limit; these are hypothetical scenarios,
+not validated forecasts. The sampled output illustrates a random allocation
+of rounded expected totals, not individual decisions or actual admissions.
+
+The skill slider evaluates each country's earnings curve at one selected
+skill/income-percentile index. A value of 80 does not include everyone below 80
+or count the actual population at that percentile. Do not subtract two runs
+to estimate a population subgroup. The median cost multiplier uses index 50
+independently of the selected scenario skill.
 
 If a run stops during setup, check the first error. If My Drive already has
 an older GOS_Climate folder, rename it before running all again so the
-notebook can obtain a fresh copy. If Colab still appears stuck after an
+notebook can obtain a fresh copy. This preserves your earlier files. If a Drive
+mount fails while authorization is pending, finish authorization and run all
+again. If Colab still appears stuck after an
 interrupted installation, select Runtime > Disconnect and delete runtime,
 then run all again.

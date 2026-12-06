@@ -1,63 +1,100 @@
-# Student notebook model choices
+# Classroom model choices and comparison
 
-The English GOS+Multiscale+Migration+Model.ipynb and Spanish+GOS+Multiscale+Migration+Model.ipynb
-use identical computation cells. The Spanish explanations are translated; code
-identifiers, printed labels, and export formats stay consistent across languages.
-The input workbooks remain unchanged. Both notebooks call data_loader.py,
-model_core.py, and sampling.py, then display the teaching sections, maps,
-country comparison, and Excel exports.
+The English and Spanish classroom notebooks use identical computation cells.
+The revised classroom entry point is `classroom_parameters()`; `Parameters()`
+retains the legacy research defaults so frozen-reference reconciliation remains
+possible. Do not equate the legacy defaults with the current classroom model.
 
-| Topic | Default in both student notebooks |
+## Approved revision: 5 December 2026
+
+Following faculty review and Paul's implementation authorization, the classroom
+model now uses the 2023 paper's Eqs. 21-23 and median RTS beta. All factor weights,
+factor functions, country inputs, climate settings, and imputation rules remain
+unchanged from pre-revision commit `c019df07a9dacf5c610170c8609323abf76da83d`.
+
+For nonnegative net economic benefit `b[D,O]`, define `S[O] = sum_D b[D,O]`.
+The published flow calculation is:
+
+    rho[D,O] = b[D,O] / S[O]
+    mu[O] = S[O] / max_O S[O]
+    migration[D,O] = 0.15 * population[O] * mu[O] * rho[D,O]
+
+Origins with no positive benefit send zero. If all benefits are zero, all flows
+are zero. The previous denominator `+1` and destination-row normalization are
+not part of this calculation. The multiplier 0.15 is retained from the previous
+code, rather than newly calibrated. Expected emigration is at most 15% of origin
+population. There is no destination admissions limit.
+
+Beta is `A * exp(B * 50)`: the median of the monotonic RTS curve over the
+0-100 percentile index. This interprets the paper's median-RTS wording as the
+50th percentile, independently of the scenario's selected skill. The slider
+still evaluates one skill value per run. It is not a cumulative population
+model; subtracting runs does not identify population subgroups.
+
+Source: [Dziadula et al. (2023)](https://doi.org/10.1007/s42001-023-00226-7),
+beta definition on p. 1133 and Eqs. 21-23 on pp. 1134-1135. This revision does
+not claim to restore every published factor definition or reproduce the paper's
+original data and validation figures.
+
+## Unchanged factors and inputs
+
+| Setting | Value |
 | --- | --- |
-| Country sample | 137 countries with complete baseline inputs, including FSM, ROU, TLS, VEN |
-| Kiribati ND-GAIN | Mean of observed scores in the model sample, logged on each run; original file unchanged |
-| Passport | Destination rank: a lower (more welcoming) rank lowers cost |
-| Climate | Each destination-minus-origin score difference divided by the largest observed pairwise difference for that score |
-| Climate combination | Historical rho1 times CO2 difference plus rho2 times (1 minus ND-GAIN difference); with default rho2 of 0.7 the diagonal is 0.7 |
-| Cost | Historical weighted cost and origin beta; factors are not clipped to 0–1 |
-| Migration | Historical destination-population demand equation, with no origin or admissions cap |
-| Sampling | Seeded multinomial draw of each origin's rounded demand across destinations; separate from expected-flow maps and exports |
+| Overall weights: distance / history / language / politics / climate | .2 / .5 / .1 / .1 / .1 |
+| Political weights: passport / freedom | .1 / .9 |
+| History weights: out-migration / enclave | .5 / .5 |
+| Climate weights: CO2 / ND-GAIN complement | .3 / .7 |
+| Country sample | 137; same aligned inputs |
+| Kiribati ND-GAIN | Logged observed-sample mean; source file unchanged |
+| Passport alignment | Destination welcoming rank |
+| Climate scaling | Score differences divided by observed country-sample ranges |
+| Climate combination | CO2 difference plus ND-GAIN complement, with the weights above |
+| Migration-history scaling | Existing top-ten normalization and lower clipping |
+| Cost | Existing weighted factors multiplied by origin beta; no new clipping |
 
-Default climate weights are 0.2 distance, 0.5 migration history, 0.1
-language, 0.1 political barriers, and 0.1 climate. The baseline comparison
-uses historical weights 0.3, 0.5, 0.1, and 0.1, with no climate and
-historical origin-aligned Passport Index. Both runs use the same edited
-country data and skill setting. These two rows differ in multiple choices:
-their difference must not be described as the isolated effect of climate.
+Climate and political terms can exceed one. The model remains a hypothetical
+fixed-skill scenario, not an empirically validated forecast or an annual flow
+estimate. The sampled fourth workbook allocates rounded origin totals and is
+not a forecast of actual admissions. The historical immigration `+1` export
+convention is retained; comparisons below use unadjusted model vectors. Its
+removal is a separate change, not one of these three approved choices.
 
-The historical demand equation can yield origin demand above origin
-population; the comparison table reports the count for the selected scenario.
-This reflects the economic demand signal discussed with Dr. Brenner, not
-feasible migration. No extra clipping of political barriers or Cost was
-introduced. Both notebooks keep the historical +1 convention for
-immigration maps and exports; comparison totals use unadjusted model demand.
+## Comparing with the previous classroom model
 
-## Model decisions and language alignment
+The notebook's comparison holds edited inputs, selected skill and every factor
+weight fixed. The previous column uses the pre-revision flow formula and RTS(82)
+beta; the revised column uses published flows and RTS(50). Both include climate
+and destination passport alignment. This replaces the less directly comparable
+no-climate historical column. Frozen reference notebooks remain unchanged.
 
-On December 4, 2026, Paul approved retaining the economic-demand interpretation,
-destination passport alignment, provisional mean imputation for Kiribati, the
-0.2/0.5/0.1/0.1/0.1 cost weights, and a common model for both language versions.
-Maximum-difference climate scaling is retained as the closest structural match
-to the model's normalized, weighted factors; this update does not introduce a
-new climate equation. The 0.3/0.7 internal climate mix remains separate from the
-overall climate weight of 0.1.
+Run a reproducible staged comparison, including all countries and Mexico/U.S.
+flows at skill indices 20, 50, 75, 80, 90 and 100:
 
-The historical Spanish notebook has been preserved in reference/ alongside the
-historical English notebook. Reconciliation continues to use those frozen
-references; updating the classroom language version must not redefine the
-historical baseline. Earlier notes describing Spanish as the live historical
-model are superseded by this alignment.
+    python compare_classroom_models.py --output-dir outputs/faculty_comparison
 
-## Developer verification
+The script separates the flow change, beta change, and both together, records
+parameters and input hashes, and checks equality of all five factor matrices.
+It does not download observed migration or tune weights. At skill 100, the
+previous global total is about 36.3 million; the revised total is about 580.7
+million. All revised origins satisfy the 15% bound, but 28 destinations receive
+modeled flows greater than their own populations. Restoring the origin-based
+formula does not establish plausible destination capacities or predictive accuracy.
+Review these results with the economics professor before classroom release.
 
-From this directory:
+## Developer and Colab verification
 
     python -m pytest -q tests
     python reconcile_notebook_equations.py
 
-Reconciliation reads the frozen original English and Spanish notebooks in
-reference/, and the August 2024 climate reference. It
-compares 29 historical equation components on aligned data. It is not an
-end-to-end equivalence proof for the original gos.World execution. A fresh
-Colab run of the actual student notebook, maps, editing example, and exported
-files is required before presenting the revised guide to students.
+The frozen-reference comparison continues to exercise legacy mode. Tests for
+the revised calculation include hand-calculated flows, zero incentives, origin
+bounds, monetary-unit invariance, country ordering, median beta, and deliberate
+negative controls. Both notebooks execute in local temporary directories and
+have identical default and edited results. A current PR Colab review must select
+that PR revision; the unmodified Drive setup clones the default branch. Before
+release, check fresh Drive installation against the merged revision.
+
+Older Drive checkouts are detected before imports if they lack the revised
+classroom entry point. Rename the old `GOS_Climate` folder to preserve previous
+results, then rerun setup for a fresh default-branch copy. External classroom
+guides remain maintained by the economics teaching team.
