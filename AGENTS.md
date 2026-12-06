@@ -24,6 +24,9 @@ are expected. Maintenance may include `examples/multiscale-migration/` while
 preserving supported imports, input formats, and dependencies. Read current
 remote state before starting and before publishing work; do not overwrite
 concurrent edits. Economic-model changes still require Paul's authorization.
+The GitHub code base is frozen while classroom student projects are active.
+During refactoring, preserve current model results and weights until faculty
+feedback explicitly authorizes an economic change.
 
 ## Verification
 

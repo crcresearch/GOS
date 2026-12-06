@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from data_loader import load_model_inputs
-from model_core import (ModelInputs, ModelResult, Parameters, classroom_parameters,
+from model_core import (ModelInputs, ModelResult, Parameters, legacy_parameters, classroom_parameters,
                         impute_climate, run_model)
 from sampling import sample_migration
 
@@ -38,7 +38,7 @@ def run_professor_review(
     """Retain older comparisons, then isolate the flow and beta changes."""
     source, coverage, unmatched = load_model_inputs(data_dir)
     inputs, log = impute_climate(source, "mean")
-    historical = Parameters()
+    historical = legacy_parameters()
     reweighted = replace(historical, alpha_distance=0.2)
     historical_climate = replace(reweighted, alpha_climate=0.1)
     max_difference = replace(historical_climate, climate_formula="max_difference")

@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 
 from data_loader import load_model_inputs
-from model_core import Parameters, impute_climate, run_model
+from model_core import Parameters, legacy_parameters, impute_climate, run_model
 
 
 HERE = Path(__file__).resolve().parent
@@ -481,7 +481,7 @@ def main() -> None:
         weights = source[key]
         has_climate = label == "climate"
 
-        params = Parameters(
+        params = legacy_parameters(
             delta1=weights["delta1"],
             delta2=weights["delta2"],
             gamma1=weights["gamma1"],

@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from data_loader import load_model_inputs
-from model_core import Parameters, impute_climate, run_model
+from model_core import Parameters, legacy_parameters, impute_climate, run_model
 from sampling import sample_migration
 
 
@@ -14,7 +14,7 @@ def test_origin_population_mode_preserves_cost_and_feasible_emigration():
     data_dir = Path(__file__).resolve().parents[1] / "data"
     source, _, _ = load_model_inputs(data_dir)
     inputs, _ = impute_climate(source, "mean")
-    historical_params = replace(Parameters(), alpha_distance=.2, alpha_climate=.1)
+    historical_params = replace(legacy_parameters(), alpha_distance=.2, alpha_climate=.1)
 
     historical = run_model(inputs, historical_params)
     origin_mode = run_model(

@@ -33,6 +33,7 @@ jobs:
             constraints-py312.txt
       - run: python -m pip install -r requirements-dev.txt -c constraints-py312.txt
       - run: python -m pip check
+      - run: python examples/multiscale-migration/sync_notebooks.py --check
       - run: python -m pytest -q
 
   docs:
