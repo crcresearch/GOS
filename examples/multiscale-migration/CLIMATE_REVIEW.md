@@ -1,9 +1,17 @@
 # Classroom model choices and comparison
 
 The English and Spanish classroom notebooks use identical computation cells.
-The revised classroom entry point is `classroom_parameters()`; `Parameters()`
-retains the legacy research defaults so frozen-reference reconciliation remains
-possible. Do not equate the legacy defaults with the current classroom model.
+The authoritative calculation is `run_model(inputs, parameters)`. Both a bare
+`run_model(inputs)` and `Parameters()` select the same classroom defaults.
+`classroom_parameters()` is a compatibility alias, not a separate specification.
+Frozen-reference research calculations use explicit `legacy_parameters()`;
+they cannot be selected accidentally by omitting classroom parameters.
+
+Both notebooks collect scenario and weight edits before calling the model once.
+Their teaching sections display the returned factor matrices and vectors rather
+than recalculating them. The previous-model comparison is an explicit second
+calculation. With a zero climate weight, the notebooks request the inactive
+climate components for display without adding them to cost or migration.
 
 ## Approved revision: 5 December 2026
 
@@ -98,3 +106,18 @@ Older Drive checkouts are detected before imports if they lack the revised
 classroom entry point. Rename the old `GOS_Climate` folder to preserve previous
 results, then rerun setup for a fresh default-branch copy. External classroom
 guides remain maintained by the economics teaching team.
+
+## Maintaining the language versions
+
+English is the canonical source for shared notebook code. Keep the cell types
+and section order aligned, edit explanations in each language, and run:
+
+    python sync_notebooks.py --write
+    python sync_notebooks.py --check
+
+The write command updates Spanish code only and clears stale code outputs;
+translated Markdown is preserved. A structural mismatch is rejected rather
+than guessed. CI checks synchronization and executes both language versions.
+The refactor baseline `reference/model_core_a042102.py` is test evidence only.
+Full-matrix regression tests compare its results at multiple skills and edited
+scenarios; changing the frozen baseline is not part of routine refactoring.

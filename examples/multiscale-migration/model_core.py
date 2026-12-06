@@ -1,12 +1,12 @@
 """Migration calculations with explicit published-flow and legacy modes.
 
-Rows are destinations; columns are origins. Parameters() preserves the legacy
-research API; classroom_parameters() selects the faculty-approved classroom model.
+Rows are destinations; columns are origins. Parameters() and run_model() select
+the classroom model. Historical calculations require explicit legacy_parameters().
 Neither calculation modifies source inputs or accesses external services.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Dict
 import numpy as np
 import pandas as pd
@@ -15,24 +15,23 @@ import pandas as pd
 @dataclass(frozen=True)
 class Parameters:
     skill: int = 100
-    beta_skill: int = 82
+    beta_skill: int = 50
     delta1: float = 0.1
     delta2: float = 0.9
     gamma1: float = 0.5
     gamma2: float = 0.5
     rho1: float = 0.3
     rho2: float = 0.7
-    # Historical base model: 0.3, 0.5, 0.1, 0.1.
-    # Historical climate version: 0.2, 0.5, 0.1, 0.1, 0.1.
-    alpha_distance: float = 0.3
+    # Current classroom weights; historical settings live in legacy_parameters().
+    alpha_distance: float = 0.2
     alpha_history: float = 0.5
     alpha_language: float = 0.1
     alpha_political: float = 0.1
-    alpha_climate: float = 0.0
-    climate_formula: str = "legacy"  # 'legacy', 'max_difference', or diagnostic
-    population_axis: str = "destination"  # historical 'destination' or opt-in 'origin'
-    passport_axis: str = "origin"  # historical pandas behavior; destination is opt-in
-    flow_formula: str = "legacy"  # 'paper': 2023 Eqs. 21-23; 'legacy': previous code
+    alpha_climate: float = 0.1
+    climate_formula: str = "max_difference"
+    population_axis: str = "origin"
+    passport_axis: str = "destination"
+    flow_formula: str = "paper"  # 2023 Eqs. 21-23; 'legacy' for explicit comparisons
 
 
 def classroom_parameters() -> Parameters:
@@ -42,11 +41,29 @@ def classroom_parameters() -> Parameters:
     curve over that index is RTS(50). This is not an average over skill cohorts.
     The migration multiplier remains 0.15, as in the previous implementation.
     """
-    return Parameters(
-        beta_skill=50, alpha_distance=.2, alpha_climate=.1,
-        climate_formula="max_difference", passport_axis="destination",
-        population_axis="origin", flow_formula="paper",
-    )
+    # Compatibility name: the only definition of classroom defaults is Parameters.
+    return Parameters()
+
+
+def legacy_parameters(**overrides) -> Parameters:
+    """Explicit historical no-climate settings for frozen-reference comparisons."""
+    return replace(Parameters(beta_skill=82, alpha_distance=.3, alpha_climate=0,
+                              climate_formula="legacy", population_axis="destination",
+                              passport_axis="origin", flow_formula="legacy"), **overrides)
+
+
+def _validate_classroom_weights(params: Parameters) -> None:
+    """Apply the same weight constraints previously enforced by notebook cells."""
+    groups = {
+        "alpha": (params.alpha_distance, params.alpha_history, params.alpha_language,
+                  params.alpha_political, params.alpha_climate),
+        "delta": (params.delta1, params.delta2),
+        "gamma": (params.gamma1, params.gamma2),
+        "rho": (params.rho1, params.rho2),
+    }
+    for label, values in groups.items():
+        if any(value < 0 for value in values) or not np.isclose(sum(values), 1.0):
+            raise ValueError(f"{label} weights must be nonnegative and sum to 1.")
 
 
 @dataclass
@@ -126,7 +143,12 @@ def political_barriers(freedom: pd.Series, passport: pd.Series, params: Paramete
     The source calls rank 1 most welcoming, consistent with destination entry
     barriers. This option changes alignment only; the original scale is kept.
     """
-    fi_diff = difference_matrix(freedom, scale=100.0)
+    return _political_barriers_from_difference(difference_matrix(freedom, scale=100.0),
+                                              passport, params)
+
+
+def _political_barriers_from_difference(fi_diff, passport, params):
+    """Reuse the exact freedom difference returned for classroom display."""
     if params.passport_axis == "origin":
         return (params.delta1 * passport / 100.0 + params.delta2 * (1.0 - fi_diff)).astype(float)
     if params.passport_axis != "destination":
@@ -206,15 +228,20 @@ def _migration_from_benefit(benefit: pd.DataFrame, population: pd.Series,
     return propensity.mul(population, axis=axis) * .15
 
 
-def run_model(data: ModelInputs, params: Parameters = Parameters()) -> ModelResult:
+def run_model(data: ModelInputs, params: Parameters = Parameters(), *,
+              include_inactive_climate: bool = False) -> ModelResult:
     """Compute a fixed-skill scenario on aligned country labels.
 
     The published flow mode caps each origin's expected emigration at 15% of
     its population; it does not impose destination admission capacities.
-    Legacy mode is retained for reproducibility and controlled comparisons.
+    Legacy mode requires explicit settings. include_inactive_climate exposes the
+    climate factor for teaching when its weight is zero; it does not alter cost
+    or flow. Callers requesting that display must supply complete climate inputs.
     """
     need_climate = params.alpha_climate != 0
-    validate_inputs(data, require_climate=need_climate)
+    validate_inputs(data, require_climate=need_climate or include_inactive_climate)
+    if params.flow_formula == "paper":
+        _validate_classroom_weights(params)
     if params.population_axis not in ("destination", "origin"):
         raise ValueError("population_axis must be 'destination' or 'origin'")
     economy = data.economy
@@ -222,18 +249,20 @@ def run_model(data: ModelInputs, params: Parameters = Parameters()) -> ModelResu
     rts = economy["A"] * np.exp(economy["B"] * params.skill)
     beta = economy["A"] * np.exp(economy["B"] * params.beta_skill)
     wages = (1 - economy["Unemployment"]) * rts
-    pb = political_barriers(economy["Freedom Index"], economy["Passport Index"], params)
+    fi_diff = difference_matrix(economy["Freedom Index"], scale=100.0)
+    pb = _political_barriers_from_difference(fi_diff, economy["Passport Index"], params)
     mh = migration_history(data.migrant_stock, economy["Population"], params)
     components: dict[str, pd.DataFrame | pd.Series] = {
         "distance": data.distance.copy(), "language": data.language.copy(),
         "political_barriers": pb, "migration_history": mh,
-        "rts": rts, "beta": beta, "wages": wages,
+        "rts": rts, "beta": beta, "wages": wages, "freedom_difference": fi_diff,
     }
     weighted = (params.alpha_distance * data.distance + params.alpha_history * mh
                 + params.alpha_language * data.language + params.alpha_political * pb)
-    if need_climate:
+    if need_climate or include_inactive_climate:
         clim = climate_components(data.nd_gain, data.co2, params)
         components.update(clim)
+    if need_climate:
         weighted = weighted + params.alpha_climate * clim["climate"]
     # pandas DataFrame * Series multiplies columns by ORIGIN beta.
     # Keep the existing factor functions and weights. Some

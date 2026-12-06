@@ -30,6 +30,11 @@ the Spanish notebook; variable names and code-generated labels remain in English
    must be nonnegative and sum to 1. Use "Comparing 2 countries" to change
    which migration pair appears in the diagram.
 
+Scenario and weight controls are grouped near the top, before "Calculate the
+scenario" ("Calcular el escenario"). The later sections let you inspect the
+inputs and factor values used in that calculation. After changing any controls,
+select Runtime > Run all so the displayed results and exports stay consistent.
+
 Enter unemployment as a fraction: 0.09 means 9%. When comparing language
 versions, use distinct run_name values if you want to preserve both sets of
 files, since both versions use the same Drive checkout and export naming scheme.

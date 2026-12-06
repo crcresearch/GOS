@@ -1,6 +1,8 @@
 """Run the original student notebook through its editing, maps, and exports."""
 
 from contextlib import redirect_stdout
+from collections import Counter
+from functools import wraps
 import io
 import json
 from pathlib import Path
@@ -19,7 +21,8 @@ SPANISH_NOTEBOOK = EXAMPLE / "Spanish+GOS+Multiscale+Migration+Model.ipynb"
 NOTEBOOKS = [NOTEBOOK, SPANISH_NOTEBOOK]
 
 
-def run_student_notebook(tmp_path, monkeypatch, *, edit=False, notebook_path=NOTEBOOK):
+def run_student_notebook(tmp_path, monkeypatch, *, edit=False, notebook_path=NOTEBOOK,
+                         weight_edits=None):
     project = tmp_path / "multiscale-migration"
     project.mkdir(parents=True)
     shutil.copytree(EXAMPLE / "data", project / "data")
@@ -55,12 +58,49 @@ def run_student_notebook(tmp_path, monkeypatch, *, edit=False, notebook_path=NOT
                 ).replace(
                     'run_name = "climate_default"', 'run_name = "edited_case"'
                 )
+            for original, replacement in (weight_edits or {}).items():
+                source = source.replace(original, replacement)
             source = "\n".join(
                 line for line in source.splitlines()
                 if not line.lstrip().startswith(("%", "!"))
             )
             exec(compile(source, f"notebook cell {position}", "exec"), namespace)
     return project, namespace, maps
+
+
+@pytest.mark.parametrize("notebook_path", NOTEBOOKS, ids=["English", "Spanish"])
+def test_notebook_computes_each_model_once_and_displays_its_components(tmp_path, monkeypatch, notebook_path):
+    import model_core
+
+    calls = Counter()
+    for name in ("run_model", "migration_history", "climate_components", "_political_barriers_from_difference"):
+        original = getattr(model_core, name)
+
+        def counted(*args, _name=name, _original=original, **kwargs):
+            calls[_name] += 1
+            return _original(*args, **kwargs)
+
+        monkeypatch.setattr(model_core, name, wraps(original)(counted))
+    _, ns, _ = run_student_notebook(tmp_path, monkeypatch, notebook_path=notebook_path)
+    # One classroom calculation and one intentionally separate previous-model comparison.
+    assert calls == {name: 2 for name in calls}
+    assert set(calls) == {"run_model", "migration_history", "climate_components", "_political_barriers_from_difference"}
+    for label, component in {"Political Barriers": "political_barriers", "Migration History": "migration_history",
+                             "ND-GAIN Difference": "nd_diff", "CO2 Difference": "co_diff", "Climate Change": "climate"}.items():
+        assert ns["world"].matrices[label] is ns["climate_result"].components[component]
+    assert ns["fi_diff"] is ns["climate_result"].components["freedom_difference"]
+
+
+@pytest.mark.parametrize("notebook_path", NOTEBOOKS, ids=["English", "Spanish"])
+def test_zero_climate_weight_still_displays_factor_without_changing_outputs(tmp_path, monkeypatch, notebook_path):
+    from model_core import run_model
+
+    _, ns, _ = run_student_notebook(tmp_path, monkeypatch, notebook_path=notebook_path,
+                                    weight_edits={"# alpha1 = .2": "alpha1 = .3", "# alpha5 = .1": "alpha5 = 0"})
+    assert ns["climate_parameters"].alpha_climate == 0
+    assert "Climate Change" in ns["world"].matrices
+    without_display = run_model(ns["model_inputs"], ns["climate_parameters"])
+    pd.testing.assert_frame_equal(ns["climate_result"].migration, without_display.migration, check_exact=True)
 
 
 @pytest.mark.parametrize("notebook_path", NOTEBOOKS, ids=["English", "Spanish"])

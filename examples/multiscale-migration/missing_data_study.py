@@ -15,7 +15,7 @@ import pandas as pd
 
 from data_loader import load_model_inputs
 from model_core import (
-    ModelInputs, Parameters, assert_unchanged_components,
+    ModelInputs, Parameters, legacy_parameters, assert_unchanged_components,
     impute_climate, run_model,
 )
 
@@ -122,7 +122,7 @@ def bootstrap_mean_vs_median(detail: pd.DataFrame, seed: int = 2026) -> pd.DataF
 
 def compare_scenarios(data: ModelInputs) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Run seven strategies through the SAME published legacy climate equation."""
-    baseline_params = replace(Parameters(), alpha_distance=.2, alpha_history=.5,
+    baseline_params = replace(legacy_parameters(), alpha_distance=.2, alpha_history=.5,
                               alpha_language=.1, alpha_political=.1, alpha_climate=0)
     climate_params = replace(baseline_params, alpha_climate=.1, climate_formula="legacy")
     reference_data, _ = fill_missing(data, "mean")

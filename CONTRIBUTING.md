@@ -71,6 +71,17 @@ New factors should document units, source years, country coverage, normalization
 and the neutral-factor case, then compare baseline and contrasting scenarios.
 Keep the English and Spanish computation consistent.
 
+For classroom calculations, `model_core.Parameters()` defines the defaults and
+`run_model()` is the authoritative entry point. Historical research helpers
+must select `legacy_parameters()` explicitly. Notebook factors should display
+returned model components, not duplicate the equations.
+
+Edit shared code in the English notebook and translate explanatory Markdown in
+both notebooks. From `examples/multiscale-migration`, run
+`python sync_notebooks.py --write`, then `python sync_notebooks.py --check`.
+The synchronization tool preserves Spanish text and rejects structural drift;
+CI runs the check and both notebook execution tests.
+
 The interns' factor contribution has been merged; they now focus on testing
 and economic review. Maintenance may include the classroom notebooks, while
 preserving supported imports, data formats, and dependencies. Coordinate any

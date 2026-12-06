@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from demo_data import synthetic_inputs
-from model_core import (Parameters, ModelInputs, ModelResult, difference_matrix, political_barriers,
+from model_core import (Parameters, legacy_parameters, ModelInputs, ModelResult, difference_matrix, political_barriers,
                         migration_history, climate_components, validate_inputs, run_model,
                         impute_climate, assert_unchanged_components)
 
@@ -25,7 +25,7 @@ def test_difference_matrix_is_antisymmetric_and_zero_diagonal():
 
 
 def test_political_barriers_preserves_legacy_origin_passport_alignment():
-    p = Parameters()
+    p = legacy_parameters()
     freedom = pd.Series([70, 90], index=["AAA", "BBB"])
     passport = pd.Series([20, 80], index=["AAA", "BBB"])
     pb = political_barriers(freedom, passport, p)
@@ -39,7 +39,7 @@ def test_migration_history_matches_hand_calculated_2_country_result():
     idx = pd.Index(["AAA", "BBB"])
     stock = pd.DataFrame([[10, 20], [30, 40]], index=idx, columns=idx)
     pop = pd.Series([100, 200], index=idx)
-    result = migration_history(stock, pop, Parameters(gamma1=.5, gamma2=.5))
+    result = migration_history(stock, pop, legacy_parameters(gamma1=.5, gamma2=.5))
     raw = pd.DataFrame([[.10, .15], [.225, .20]], index=idx, columns=idx)
     top_mean = raw.max().nlargest(10).mean()  # .225
     np.testing.assert_allclose(result, (1-raw/top_mean).clip(lower=0))
@@ -47,7 +47,7 @@ def test_migration_history_matches_hand_calculated_2_country_result():
 
 def test_legacy_climate_has_rho2_diagonal_even_after_missingness_resolved():
     inp, _ = impute_climate(synthetic_inputs(), "mean")
-    term = climate_components(inp.nd_gain, inp.co2, Parameters())
+    term = climate_components(inp.nd_gain, inp.co2, legacy_parameters())
     np.testing.assert_allclose(np.diag(term["nd_diff"]), 0)
     np.testing.assert_allclose(np.diag(term["co_diff"]), 0)
     np.testing.assert_allclose(np.diag(term["climate"]), .7)
@@ -57,7 +57,7 @@ def test_legacy_differences_divide_normalized_inputs_by_100():
     idx = pd.Index(["AAA", "BBB"])
     nd = pd.Series([.2, .8], index=idx)
     co = pd.Series([.1, .9], index=idx)
-    term = climate_components(nd, co, Parameters())
+    term = climate_components(nd, co, legacy_parameters())
     assert term["nd_diff"].loc["BBB", "AAA"] == pytest.approx(.006)
     assert term["co_diff"].loc["BBB", "AAA"] == pytest.approx(.008)
     assert term["climate"].loc["BBB", "AAA"] == pytest.approx(.3*.008+.7*(1-.006))
@@ -66,7 +66,7 @@ def test_legacy_differences_divide_normalized_inputs_by_100():
 def test_directional_diagnostic_has_zero_diagonal_and_nonnegative_cost():
     inp, _ = impute_climate(synthetic_inputs(), "median")
     term = climate_components(inp.nd_gain, inp.co2,
-                              Parameters(climate_formula="directional_diagnostic"))["climate"]
+                              legacy_parameters(climate_formula="directional_diagnostic"))["climate"]
     np.testing.assert_allclose(np.diag(term), 0)
     assert term.min().min() >= 0
     assert term.max().max() <= 1
@@ -75,12 +75,12 @@ def test_directional_diagnostic_has_zero_diagonal_and_nonnegative_cost():
 def test_unapproved_formula_is_rejected():
     inp, _ = impute_climate(synthetic_inputs(), "mean")
     with pytest.raises(ValueError, match="Unrecognized"):
-        climate_components(inp.nd_gain, inp.co2, Parameters(climate_formula="invented"))
+        climate_components(inp.nd_gain, inp.co2, legacy_parameters(climate_formula="invented"))
 
 
 def test_missing_climate_is_not_silently_filled():
     with pytest.raises(ValueError, match="Missing nd_gain"):
-        run_model(synthetic_inputs(), replace(Parameters(), alpha_climate=.1))
+        run_model(synthetic_inputs(), replace(legacy_parameters(), alpha_climate=.1))
 
 
 def test_imputation_is_logged_and_does_not_mutate_source():
@@ -111,8 +111,8 @@ def test_complete_case_removes_both_matrix_dimensions():
 
 def test_baseline_components_are_unchanged_by_climate_weight():
     inp, _ = impute_climate(synthetic_inputs(), "mean")
-    original = run_model(inp, Parameters())
-    climate = run_model(inp, replace(Parameters(), alpha_distance=.2, alpha_climate=.1))
+    original = run_model(inp, legacy_parameters())
+    climate = run_model(inp, replace(legacy_parameters(), alpha_distance=.2, alpha_climate=.1))
     report = assert_unchanged_components(original, climate)
     assert len(report) == 7
     assert all(v == 0 for v in report.values())
@@ -140,7 +140,7 @@ def test_strict_comparison_catches_actual_numerical_regression():
 
 def test_migration_matrices_are_finite_nonnegative_and_balance():
     inp, _ = impute_climate(synthetic_inputs(), "median")
-    result = run_model(inp, replace(Parameters(), alpha_distance=.2, alpha_climate=.1))
+    result = run_model(inp, replace(legacy_parameters(), alpha_distance=.2, alpha_climate=.1))
     assert (result.migration.to_numpy() >= 0).all()
     assert np.isfinite(result.migration.to_numpy()).all()
     assert result.net_migration.sum() == pytest.approx(0, abs=1e-7)
@@ -149,7 +149,7 @@ def test_migration_matrices_are_finite_nonnegative_and_balance():
 
 def test_cost_multiplier_is_origin_beta_and_population_is_destination():
     inp, _ = impute_climate(synthetic_inputs(), "mean")
-    p = Parameters()
+    p = legacy_parameters()
     result = run_model(inp, p)
     base = (.3*inp.distance+.5*result.components["migration_history"]+
             .1*inp.language+.1*result.components["political_barriers"])
@@ -180,7 +180,7 @@ def test_origin_population_mode_uses_people_from_the_origin():
         nd_gain=pd.Series([.4, .6], index=codes),
         co2=pd.Series([.2, .8], index=codes),
     )
-    params = Parameters(skill=0, beta_skill=0, alpha_distance=0,
+    params = legacy_parameters(skill=0, beta_skill=0, alpha_distance=0,
                         alpha_history=0, alpha_language=0, alpha_political=0)
 
     historical = run_model(inputs, params)
@@ -198,12 +198,12 @@ def test_origin_population_mode_uses_people_from_the_origin():
 
 def test_unknown_population_axis_is_rejected():
     with pytest.raises(ValueError, match="population_axis"):
-        run_model(synthetic_inputs(), Parameters(population_axis="neither"))
+        run_model(synthetic_inputs(), legacy_parameters(population_axis="neither"))
 
 
 def test_no_climate_weight_does_not_require_environmental_imputation():
     source = synthetic_inputs()
-    result = run_model(source, Parameters())
+    result = run_model(source, legacy_parameters())
     assert len(result.countries) == 5
 
 

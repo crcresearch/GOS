@@ -7,14 +7,14 @@ import json
 import numpy as np
 import pandas as pd
 
-from model_core import (ModelInputs, ModelResult, Parameters, assert_unchanged_components,
+from model_core import (ModelInputs, ModelResult, Parameters, legacy_parameters, assert_unchanged_components,
                         impute_climate, run_model)
 
 STRATEGIES = ("mean", "median", "minimum", "maximum", "complete_case")
 
 
 def run_scenarios(data: ModelInputs, *, output_dir: str | Path,
-                  params: Parameters = Parameters(), write_full_matrices: bool = True):
+                  params: Parameters = legacy_parameters(), write_full_matrices: bool = True):
     """Three controlled versions per missingness strategy.
 
     A: original weights, NO climate (weights sum to 1).
@@ -140,7 +140,7 @@ def compare_missingness_strategies(results: dict[str, dict[str, ModelResult]]) -
 
 
 def parameter_sweep(data: ModelInputs, *, output_dir: str | Path,
-                    params: Parameters = Parameters()) -> pd.DataFrame:
+                    params: Parameters = legacy_parameters()) -> pd.DataFrame:
     """Ten fixed, labeled parameter scenarios to create reproducibility snapshots.
 
     Uses mean-imputation for an identical country set. The defaults are
