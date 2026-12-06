@@ -21,7 +21,7 @@ warnings.filterwarnings('ignore')
 # make any future setup edit fail until its local test adapter is reviewed.
 # They are SHA-256 values of each cell's stripped source text.
 CLIMATE_SETUP_DIGESTS = {
-    1: "17286efd80814ed953a1fd70d61b9b929fe88799974c09881bb99cf01e4959d9",
+    1: "08cc2f576aeb939317ed55b8d2012fc7178bef9dcbed5693f92cac383e5b4e50",
     2: "d83648a224c0de38631747a324487ba067ab7e2495dfa5cb086a747e01318e2b",
 }
 

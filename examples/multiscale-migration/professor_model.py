@@ -1,9 +1,4 @@
-"""Review scenario reflecting Dr. Brenner's November 19 model feedback.
-
-The original demand and cost functions remain the default. Passport alignment
-and maximum-difference climate scaling are explicit options for comparison.
-Sampled demand is an illustrative allocation, not realized migration.
-"""
+"""Staged faculty review, including the approved published-flow/median-beta model."""
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -13,7 +8,8 @@ import numpy as np
 import pandas as pd
 
 from data_loader import load_model_inputs
-from model_core import ModelInputs, ModelResult, Parameters, impute_climate, run_model
+from model_core import (ModelInputs, ModelResult, Parameters, classroom_parameters,
+                        impute_climate, run_model)
 from sampling import sample_migration
 
 
@@ -31,21 +27,15 @@ class ProfessorReview:
 
 
 def review_parameters() -> Parameters:
-    """Use preserved demand/cost equations with two visible research options."""
-    return replace(
-        Parameters(),
-        alpha_distance=0.2,
-        alpha_climate=0.1,
-        climate_formula="max_difference",
-        passport_axis="destination",
-    )
+    """Use the same approved parameters as both classroom notebooks."""
+    return classroom_parameters()
 
 
 def run_professor_review(
     data_dir: str | Path = Path(__file__).resolve().parent / "data",
     seed: int = 2026,
 ) -> ProfessorReview:
-    """Run staged comparisons and an unconstrained sample of demand units."""
+    """Retain older comparisons, then isolate the flow and beta changes."""
     source, coverage, unmatched = load_model_inputs(data_dir)
     inputs, log = impute_climate(source, "mean")
     historical = Parameters()
@@ -58,7 +48,10 @@ def run_professor_review(
         ("Reweighted no climate", reweighted),
         ("Historical climate", historical_climate),
         ("Maximum-difference climate", max_difference),
-        ("Destination passport + max-difference", params),
+        ("Destination passport + max-difference", replace(params, beta_skill=82,
+                   flow_formula="legacy", population_axis="destination")),
+        ("Published flows only", replace(params, beta_skill=82)),
+        ("Published flows + median beta", params),
     ]
     results = [(name, run_model(inputs, choice)) for name, choice in scenarios]
     demand = results[-1][1]
@@ -96,11 +89,8 @@ def run_professor_review(
         ]
     ).set_index("factor")
 
-    # Dr. Brenner asked to preserve the demand function. With no country-level
-    # admission capacities, this draw is demand allocation, not realized people.
-    sampled = sample_migration(
-        demand.migration, population, seed=seed, allow_demand_over_population=True
-    )
+    # Origin-limited expected flow, but still no destination admissions model.
+    sampled = sample_migration(demand.migration, population, seed=seed)
     return ProfessorReview(
         params, inputs, demand, sampled, ranges, summary, log, coverage, unmatched,
     )

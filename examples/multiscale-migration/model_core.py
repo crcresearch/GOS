@@ -1,9 +1,8 @@
-"""Auditable, stand-alone reproduction of the uploaded GOS migration equations.
+"""Migration calculations with explicit published-flow and legacy modes.
 
-This deliberately does NOT import GOS, connect to GitHub, or alter the original
-notebooks. Rows are destinations; columns are origins, matching the uploaded
-Python exports. Known semantic issues in the original mathematics are documented
-in CLIMATE_REVIEW.md and are preserved in the default ('legacy') calculation.
+Rows are destinations; columns are origins. Parameters() preserves the legacy
+research API; classroom_parameters() selects the faculty-approved classroom model.
+Neither calculation modifies source inputs or accesses external services.
 """
 from __future__ import annotations
 
@@ -33,6 +32,21 @@ class Parameters:
     climate_formula: str = "legacy"  # 'legacy', 'max_difference', or diagnostic
     population_axis: str = "destination"  # historical 'destination' or opt-in 'origin'
     passport_axis: str = "origin"  # historical pandas behavior; destination is opt-in
+    flow_formula: str = "legacy"  # 'paper': 2023 Eqs. 21-23; 'legacy': previous code
+
+
+def classroom_parameters() -> Parameters:
+    """Published flow equations and median RTS beta; existing factor weights.
+
+    Skill is a percentile index on 0-100, so the median of the monotonic RTS
+    curve over that index is RTS(50). This is not an average over skill cohorts.
+    The migration multiplier remains 0.15, as in the previous implementation.
+    """
+    return Parameters(
+        beta_skill=50, alpha_distance=.2, alpha_climate=.1,
+        climate_formula="max_difference", passport_axis="destination",
+        population_axis="origin", flow_formula="paper",
+    )
 
 
 @dataclass
@@ -167,13 +181,37 @@ def climate_components(nd: pd.Series, co2: pd.Series, params: Parameters) -> dic
     return {"nd_diff": nd_diff, "co_diff": co_diff, "climate": climate}
 
 
-def run_model(data: ModelInputs, params: Parameters = Parameters()) -> ModelResult:
-    """Compute original baseline and optional climate term on identical country labels.
+def _migration_from_benefit(benefit: pd.DataFrame, population: pd.Series,
+                            params: Parameters) -> pd.DataFrame:
+    """Convert nonnegative net benefit to flows, retaining labels and zero origins."""
+    if params.flow_formula == "paper":
+        if params.population_axis != "origin":
+            raise ValueError("The paper flow formula requires population_axis='origin'")
+        # S_O = sum_D benefit_DO, rho_DO = benefit_DO / S_O, mu_O = S_O / max(S).
+        # Eqs. 21-23: M_DO = .15 * P_O * mu_O * rho_DO. No +1 regularizer.
+        origin_totals = benefit.sum(axis=0)
+        largest_total = float(origin_totals.max())
+        if largest_total == 0:
+            return benefit * 0.0
+        rho = benefit.div(origin_totals.where(origin_totals > 0, 1.0), axis="columns")
+        mu = origin_totals / largest_total
+        return rho.mul(mu, axis="columns").mul(population, axis="columns") * .15
+    if params.flow_formula != "legacy":
+        raise ValueError("flow_formula must be 'paper' or 'legacy'")
+    propensity = benefit.div(benefit.sum(axis=0) + 1.0, axis="columns")
+    denominator = float(propensity.sum(axis=1).max())
+    if denominator > 0:
+        propensity = propensity / denominator
+    axis = "index" if params.population_axis == "destination" else "columns"
+    return propensity.mul(population, axis=axis) * .15
 
-    The default preserves the original destination-population multiplication.
-    The opt-in origin variant scales each origin's destination flows by the
-    population that can actually leave that origin. Neither changes the
-    preceding cost or propensity calculations.
+
+def run_model(data: ModelInputs, params: Parameters = Parameters()) -> ModelResult:
+    """Compute a fixed-skill scenario on aligned country labels.
+
+    The published flow mode caps each origin's expected emigration at 15% of
+    its population; it does not impose destination admission capacities.
+    Legacy mode is retained for reproducibility and controlled comparisons.
     """
     need_climate = params.alpha_climate != 0
     validate_inputs(data, require_climate=need_climate)
@@ -198,26 +236,14 @@ def run_model(data: ModelInputs, params: Parameters = Parameters()) -> ModelResu
         components.update(clim)
         weighted = weighted + params.alpha_climate * clim["climate"]
     # pandas DataFrame * Series multiplies columns by ORIGIN beta.
-    # Professor feedback: preserve the existing cost function for now. Some
+    # Keep the existing factor functions and weights. Some
     # components and the weighted score exceed 1; beta scales Cost into the
     # wage comparison. Do not silently clip or renormalize these values.
     cost = weighted.mul(beta, axis="columns")
     # Each destination wage (row) minus the origin wage (column).
     wage_diff = difference_matrix(wages)
-    propensity = (wage_diff - cost).clip(lower=0)
-    propensity = propensity.div(propensity.sum(axis=0) + 1.0, axis="columns")
-    denom = float(propensity.sum(axis=1).max())
-    if denom > 0:
-        propensity = propensity / denom
-    # Professor feedback: this is economic migration DEMAND, not a realized
-    # headcount constrained by origin population or destination admissions.
-    # Retain historical destination-population rows; leave observed cases of
-    # demand exceeding an origin's population visible in the output.
-    # The origin-column calculation remains opt-in for controlled comparison.
-    population_alignment = (
-        "index" if params.population_axis == "destination" else "columns"
-    )
-    migration = propensity.mul(economy["Population"], axis=population_alignment) * 0.15
+    benefit = (wage_diff - cost).clip(lower=0)
+    migration = _migration_from_benefit(benefit, economy["Population"], params)
     if not np.isfinite(migration.to_numpy(dtype=float)).all():
         raise ValueError("Non-finite migration predictions")
     immigration = migration.sum(axis=1)
